@@ -23,74 +23,80 @@ export default function TreePage() {
   // Estado para controlar o modal de relacionamento
   const [pendingConnection, setPendingConnection] = useState(null);
 
-  const loadGraph = useCallback(() => {
-    const currentFamilyData = getFamilyData(); 
-    setFamilyData(currentFamilyData);
+  const loadGraph = useCallback(async () => {
+    try {
+      const response = await getFamilyData(); 
+      // A API agora retorna { success: true, data: [...], count: X }
+      const currentFamilyData = response.data || (Array.isArray(response) ? response : []);
+      setFamilyData(currentFamilyData);
 
-    const rawNodes = [];
-    const rawEdges = [];
-    let needsAutoLayout = false;
-    const addedEdges = new Set(); // Evita desenhar linha de ida e volta
+      const rawNodes = [];
+      const rawEdges = [];
+      let needsAutoLayout = false;
+      const addedEdges = new Set(); // Evita desenhar linha de ida e volta
 
-    currentFamilyData.forEach((member) => {
-      const hasPosition = member.position && member.position.x !== undefined;
-      if (!hasPosition) needsAutoLayout = true;
+      currentFamilyData.forEach((member) => {
+        const hasPosition = member.position && member.position.x !== undefined;
+        if (!hasPosition) needsAutoLayout = true;
 
-      rawNodes.push({
-        id: member.id,
-        type: 'family',
-        position: hasPosition ? member.position : { x: 0, y: 0 }, 
-        data: member,
-      });
+        rawNodes.push({
+          id: member.id,
+          type: 'family',
+          position: hasPosition ? member.position : { x: 0, y: 0 }, 
+          data: member,
+        });
 
-      // Desenha as linhas de Pais
-      (member.parents || []).forEach((parentId) => {
-        rawEdges.push({
-          id: `e${parentId}-${member.id}`,
-          source: parentId, 
-          target: member.id, 
-          animated: true, 
-          style: { stroke: '#3b82f6', strokeWidth: 2 }, 
+        // Desenha as linhas de Pais
+        (member.parents || []).forEach((parentId) => {
+          rawEdges.push({
+            id: `e${parentId}-${member.id}`,
+            source: parentId, 
+            target: member.id, 
+            animated: true, 
+            style: { stroke: '#3b82f6', strokeWidth: 2 }, 
+          });
+        });
+
+        // Desenha as linhas de Cônjuges (Rosa)
+        (member.spouses || []).forEach((spouseId) => {
+          const edgeId = [member.id, spouseId].sort().join('-');
+          if (!addedEdges.has(edgeId)) {
+            rawEdges.push({
+              id: `s${edgeId}`,
+              source: member.id,
+              target: spouseId,
+              style: { stroke: '#ec4899', strokeWidth: 2, strokeDasharray: '5,5' },
+            });
+            addedEdges.add(edgeId);
+          }
+        });
+
+        // Desenha as linhas de Irmãos (Prata pontilhado)
+        (member.siblings || []).forEach((siblingId) => {
+          const edgeId = [member.id, siblingId].sort().join('-');
+          if (!addedEdges.has(edgeId)) {
+            rawEdges.push({
+              id: `sib${edgeId}`,
+              source: member.id,
+              target: siblingId,
+              style: { stroke: '#a1a1aa', strokeWidth: 2, strokeDasharray: '3,3' },
+            });
+            addedEdges.add(edgeId);
+          }
         });
       });
 
-      // Desenha as linhas de Cônjuges (Rosa)
-      (member.spouses || []).forEach((spouseId) => {
-        const edgeId = [member.id, spouseId].sort().join('-');
-        if (!addedEdges.has(edgeId)) {
-          rawEdges.push({
-            id: `s${edgeId}`,
-            source: member.id,
-            target: spouseId,
-            style: { stroke: '#ec4899', strokeWidth: 2, strokeDasharray: '5,5' },
-          });
-          addedEdges.add(edgeId);
-        }
-      });
-
-      // Desenha as linhas de Irmãos (Prata pontilhado)
-      (member.siblings || []).forEach((siblingId) => {
-        const edgeId = [member.id, siblingId].sort().join('-');
-        if (!addedEdges.has(edgeId)) {
-          rawEdges.push({
-            id: `sib${edgeId}`,
-            source: member.id,
-            target: siblingId,
-            style: { stroke: '#a1a1aa', strokeWidth: 2, strokeDasharray: '3,3' },
-          });
-          addedEdges.add(edgeId);
-        }
-      });
-    });
-
-    if (needsAutoLayout) {
-      const { nodes: layoutedNodes, edges: layoutedEdges } = getLayoutedElements(rawNodes, rawEdges, 'TB');
-      setNodes(layoutedNodes);
-      setEdges(layoutedEdges);
-      saveAllPositions(layoutedNodes);
-    } else {
-      setNodes(rawNodes);
-      setEdges(rawEdges);
+      if (needsAutoLayout) {
+        const { nodes: layoutedNodes, edges: layoutedEdges } = getLayoutedElements(rawNodes, rawEdges, 'TB');
+        setNodes(layoutedNodes);
+        setEdges(layoutedEdges);
+        saveAllPositions(layoutedNodes);
+      } else {
+        setNodes(rawNodes);
+        setEdges(rawEdges);
+      }
+    } catch (error) {
+      console.error('Erro ao carregar dados da família:', error);
     }
   }, []);
 
@@ -101,15 +107,15 @@ export default function TreePage() {
     []
   );
 
-  const onNodeDragStop = useCallback((event, node) => {
-    updateNodePosition(node.id, node.position);
+  const onNodeDragStop = useCallback(async (event, node) => {
+    await updateNodePosition(node.id, node.position);
   }, []);
 
-  const forceAutoLayout = useCallback(() => {
+  const forceAutoLayout = useCallback(async () => {
     const { nodes: layoutedNodes, edges: layoutedEdges } = getLayoutedElements(nodes, edges, 'TB');
     setNodes(layoutedNodes);
     setEdges(layoutedEdges);
-    saveAllPositions(layoutedNodes);
+    await saveAllPositions(layoutedNodes);
   }, [nodes, edges]);
 
   // Intercepta a linha sendo arrastada
@@ -118,11 +124,11 @@ export default function TreePage() {
   }, []);
 
   // Quando o usuário escolhe a opção no Modal
-  const handleSaveRelationship = (relationType) => {
+  const handleSaveRelationship = async (relationType) => {
     if (pendingConnection) {
-      addRelationship(pendingConnection.source, pendingConnection.target, relationType);
+      await addRelationship(pendingConnection.source, pendingConnection.target, relationType);
       setPendingConnection(null);
-      loadGraph();
+      await loadGraph();
     }
   };
 

@@ -1,0 +1,41 @@
+[
+  {
+    "id": "member-1",
+    "name": "João Silva",
+    "gender": "masculino",
+    "birthDate": "1950-01-15",
+    "deathDate": "",
+    "photoUrl": "https://api.dicebear.com/7.x/avataaars/svg?seed=João",
+    "photoPublicId": "",
+    "parents": [],
+    "spouses": ["member-2"],
+    "siblings": [],
+    "position": { "x": 0, "y": 0 }
+  },
+  {
+    "id": "member-2",
+    "name": "Maria Silva",
+    "gender": "feminino",
+    "birthDate": "1952-05-20",
+    "deathDate": "",
+    "photoUrl": "https://api.dicebear.com/7.x/avataaars/svg?seed=Maria",
+    "photoPublicId": "",
+    "parents": [],
+    "spouses": ["member-1"],
+    "siblings": [],
+    "position": { "x": 200, "y": 0 }
+  },
+  {
+    "id": "member-3",
+    "name": "Pedro Silva",
+    "gender": "masculino",
+    "birthDate": "1975-03-10",
+    "deathDate": "",
+    "photoUrl": "https://api.dicebear.com/7.x/avataaars/svg?seed=Pedro",
+    "photoPublicId": "",
+    "parents": ["member-1", "member-2"],
+    "spouses": [],
+    "siblings": [],
+    "position": { "x": 100, "y": 200 }
+  }
+]

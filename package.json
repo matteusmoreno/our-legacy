@@ -13,6 +13,7 @@
     "@xyflow/react": "^12.11.1",
     "dagre": "^0.8.5",
     "lucide-react": "^1.23.0",
+    "mongoose": "^9.7.3",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
     "react-router-dom": "^7.18.1"
